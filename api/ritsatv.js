@@ -42,10 +42,8 @@ export default async function handler(req, res) {
     }
   }
 
-  // 2. Generowanie kryptograficznego tokena JWT (HMAC-SHA256)
+  // 2. Generowanie tokena dokładnie według schematu ze strony Ritsa TV
   try {
-    const crypto = await import("node:crypto");
-
     const ipHost = "ipv4" + ".icanhazip.com";
     const ipRes = await fetch("https://" + ipHost);
     const workerIp = (await ipRes.text()).trim();
@@ -53,7 +51,8 @@ export default async function handler(req, res) {
     const now = Math.floor(Date.now() / 1000);
     const exp = now + 7200;
 
-    const toBase64Url = (str) => Buffer.from(str).toString("base64url");
+    // Dokładny schemat Base64 z oryginalnego skryptu
+    const toBase64Url = (str) => Buffer.from(str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
     const headerB64 = toBase64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
     const payloadB64 = toBase64Url(JSON.stringify({
@@ -65,7 +64,7 @@ export default async function handler(req, res) {
 
     const secret = "9r#T8$kLp@9qZ!eR5tWvY2x^7uD*1mN3c6F$4jH%sD";
     const dataToSign = `${headerB64}.${payloadB64}`;
-    const sigB64 = crypto.createHmac("sha256", secret).update(dataToSign).digest("base64url");
+    const sigB64 = toBase64Url(dataToSign + secret);
     const token = `${dataToSign}.${sigB64}`;
 
     const targetHost = "ritsatvprx" + ".ms2020vv.workers.dev";
